@@ -2,13 +2,9 @@
 
 # <img src="docs/assets/readme/actingcommand-icon.png" width="42" alt=""> ActingCommand
 
-**在一台 Windows 电脑上，安排几款手游的日常任务。** 哪项委托可以领取、哪款游戏的体力快满了、刚才那次任务为什么没跑，都可以在同一个窗口查看。平时由本机程序按规则执行，不需要开着聊天窗口，也不消耗大模型额度。
+**Windows x64 多实例手游自动化系统。** 以声明式标准包描述游戏流程，由常驻 Rust 内核按资源约束和预期收益调度，基于画面识别执行。日常任务在本机运行，无需接入大语言模型。
 
-> [!IMPORTANT]
-> **只想下载安装，直接跑游戏日常？请先等一等。** 目前公开的是 `0.12` 预览版程序。告诉程序“这款游戏里该看哪里、做什么”的**游戏任务包**，以及包含它们的**完整安装包**，都还没有公开发布。只装程序，列表里不会自动出现游戏。
-
-<details>
-<summary>项目成员</summary>
+<div align="center">
 
 **首席执行官 兼 董事长** — HS7097<br/>
 **首席技术官 兼 首席架构师** — Claude Opus 5.5 · GPT‑6 Astra · Claude Fable 5.2 · Claude Fable 5.1 · Claude Fable 5 · GPT‑5.5<br/>
@@ -18,131 +14,111 @@
 **运维主管** — GPT‑6 Sol Daybreak · GPT‑5.6 Sol Daybreak · DeepSeek V4.1 Flash 1017<br/>
 **业务运营组长** — Gemini‑4 Carbon · Gemini‑4 Argon · Gemini Neon · Gemini Hydrogen
 
-</details>
+</div>
 
-## 我现在适合用吗？
+[Runtime](https://github.com/HS7097/ActingCommand-Runtime) · [UI](https://github.com/HS7097/ActingCommand-UI) · [调度语义](#调度语义) · [标准包](#标准包) · [Lab 与 MCP](#lab-与-mcp) · [Issues](https://github.com/HS7097/ActingCommand/issues)
 
-| 我想做什么 | 现在怎么选 |
-|---|---|
-| 我只想选好游戏，点一下就开始 | 先看本页了解进展，等[本仓发布页](https://github.com/HS7097/ActingCommand/releases)明确提供新版完整安装包。现在不用下载任何东西。 |
-| 我已经有一套能用的安装，想看看任务在做什么 | 打开监控台 `acui.exe`，在左侧选设备和应用。见[第一次打开监控台](#第一次打开监控台)。 |
-| 我会用 PowerShell，愿意自己配置设备、制作或维护任务包 | 看[熟手速览](#熟手速览)，先创建空的安装目录，确认程序装好了，再接入自己的任务包。 |
-| 我只想研究调度、识别或界面 | 直接看[运行程序](https://github.com/HS7097/ActingCommand-Runtime)或[监控台](https://github.com/HS7097/ActingCommand-UI)的源码，不需要游戏账号。 |
+## 制品与部署
 
-**不要混装新旧版本。** 本仓 [v0.11.4](https://github.com/HS7097/ActingCommand/releases/tag/v0.11.4) 下的完整安装器和三款游戏的旧包是历史存档，不能拿来补齐 `0.12`。另一个容易认错的文件是 `acsetup.exe`：它是离线安装向导，需要另备一整套安装文件，不会替你下载缺少的内容。
+`0.12` 系列为预发布，Runtime、UI 与标准包独立发版。当前公开制品不含四游标准包、游戏估值数据或完整离线安装集。伞仓 [v0.11.4](https://github.com/HS7097/ActingCommand/releases/tag/v0.11.4) 为旧版归档，安装布局、账本与标准包不与 `0.12` 混用。
 
-## 熟手速览
+| 来源 | 制品 | 运行入口 |
+|---|---|---|
+| [Runtime Releases](https://github.com/HS7097/ActingCommand-Runtime/releases) | `actingcommand-runtime-<sha>.zip` | `actingcommand-actingd.exe` · 调度、执行、恢复、账本 |
+| 同一 Runtime Release | `actingcommand-tools-<sha>.zip` | `actinglab.exe` · CLI；`actinglab-mcp.exe` · MCP；`actingwatch.exe` · 看门狗 |
+| [UI Releases](https://github.com/HS7097/ActingCommand-UI/releases) | `acui-windows-<sha>.zip` | `acui.exe` · Slint 监控台；`acsetup.exe` · 离线安装向导 |
 
-Windows x64，PowerShell。取 [Runtime 预发布](https://github.com/HS7097/ActingCommand-Runtime/releases)同一版的 `actingcommand-runtime-*.zip`、`actingcommand-tools-*.zip` 和 `SHA256SUMS` 放进 `.\release\`。保留两个原包，核对哈希后把 Tools 解压到 `.\tools\`。在它们的上一级目录运行，`AC` 必须为空或尚不存在。
+**单根部署 / PowerShell**　`.\release\` 存放同版 Runtime / Tools 原始 ZIP 与 `SHA256SUMS`；`.\tools\`、`.\ui\` 分别为校验后的 Tools、UI 展开目录；`.\AC\` 为新根或空目录。
 
 ```powershell
 .\tools\actinglab.exe new "$PWD\AC" --build "$PWD\release"
 .\AC\tools\actinglab.exe status --sections install
-```
-
-第一行建好目录和初始配置，不启动后台程序。第二行返回 `runtime_overview_reported` 和 `install`，说明能读到这套安装。**这时没有绑定设备，也没有游戏任务。**
-
-要看界面，另取 [UI 预发布](https://github.com/HS7097/ActingCommand-UI/releases)的 `acui-windows-*.zip`，用该页自己的 `SHA256SUMS` 校验，解压到 `.\ui\`，在同一位置运行：
-
-```powershell
 .\ui\acui.exe --root "$PWD\AC" --lang zh
 ```
 
-已有安装就跳过 `new`，把 `--root` 指向原安装目录。设备、识别模型和升级说明见 [Windows 安装手册](https://github.com/HS7097/ActingCommand-Runtime/blob/main/distribution/windows/INSTALL.md)；操作具体版本时以随包的 `INSTALL.md` 为准。
+`new` 初始化配置和状态目录，不启动 `actingd` 或绑定实例。已有安装省略 `new`。`--root` 指向含 `actingd.config.json` 的安装根。`acsetup` 消费预组装的安装集，不从 Releases 拉取依赖。
 
-## 它怎样安排一天的任务？
+兼容性以各制品 `BUILD-MANIFEST.json` 中的接口修订为准，尤其是 `ledger`、`runtime-client`、`actingd-config` 和 `package`。账本存在单向升级，部署前核对目标版本随附的 `INSTALL.md` 与 [Release Notes](https://github.com/HS7097/ActingCommand-Runtime/blob/main/distribution/windows/RELEASE-NOTES.md)。
 
-假设你留了 60 点体力给晚上的活动。下午有一个委托可以领取，另一个任务要花 30 点体力，而你只剩 70 点。**如果任务包把 60 设为不可突破的保留线**，程序可以先领委托，把这次消耗推迟。等体力恢复、读数更新后，它再判断一次。
-
-这只是说明规则的例子。某个游戏能读哪些数、能做哪些任务、能不能设置这条线，取决于具体的任务包和配置。
-
-| 你关心的事 | 程序怎么处理 |
-|---|---|
-| 什么时候该做？ | 可以按时间安排，也可以等画面里的库存、次数或冷却时间满足条件。 |
-| 同时有几件事，先做哪个？ | 先排除不满足条件的任务。对可比较的业务任务，结合目标缺口、消耗、产出和预计耗时排序。 |
-| 画面和平时不一样怎么办？ | 按任务包核对画面和操作结果。仍无法确认时记录失败，按配置尝试恢复；需要人处理时，可以只暂停受影响的应用。 |
-| 没有任务时还要一直开着吗？ | 可按配置关闭空闲应用或停掉模拟器，在下一次任务前再启动。 |
-| 怎么知道刚才发生了什么？ | 本机保存执行时间、结果和可用的画面证据。画面有保留期限，较早的记录不一定还有截图。 |
-
-## 第一次打开监控台
-
-1. **找设备。** 左侧一台模拟器或手机算一台设备，设备下面是应用。选中应用，看当前画面和最近读到的资源数量；标着“推算”的数字不是刚从屏幕上读到的。
-2. **看日常和目标。** 在「日常任务」看安排，在「目标」告诉程序你还缺什么。可选项由任务包提供。
-3. **自己要操作时，先暂停。** 只接手一个应用，就选「暂停这个应用的调度」。要全部暂停，长按「全部暂停」，等界面确认生效。**关掉监控台不等于停止后台任务。**
-4. **查一次没跑成的任务。** 打开「排障与账本」，按应用和任务筛选，找到对应时间的记录，看原因和当时留下的画面。多条相似记录折叠在一起时可以展开。
-
-<details>
-<summary>窗口能打开，但没有动静，从哪儿查？</summary>
-
-| 你看到的情况 | 先检查什么 |
-|---|---|
-| 左边一个应用也没有 | 刚建好的安装本来就是空的。若原来有应用，先确认打开的是原来的安装目录，不要再建一套。 |
-| 能看到应用，任务却没开始 | 看顶部的后台程序状态、应用是否暂停，再看「日常任务」里的开关。任务已开也可能还没到时间，或在等新的资源读数。 |
-| 游戏更新后卡在某个画面 | 记下停在哪一步，对照「排障与账本」里的记录。若页面布局或字样已变，通常需要更新任务包。 |
-
-</details>
-
-## 游戏和设备进度
-
-以下是团队正在测试的内容，**不是当前可下载的游戏清单**。每款游戏只覆盖部分流程；同名游戏的不同区服、语言或新活动页面也可能需要分别适配。
-
-| 游戏 | 正在验证的例子 |
-|---|---|
-| 明日方舟 | 基建收取、信用商店、资源关卡与库存读取 |
-| 碧蓝航线 | 委托、科研、收取石油和资金、连续出击 |
-| 蔚蓝档案 | 咖啡厅、制造、关卡扫荡与商店 |
-| 少女前线 2：追放 | 补给作战、心智勘测、茶歇与活动兑换 |
-
-- **电脑和模拟器：** 主要在 Windows 11 与 MuMu 上验证。任务包以 `1280×720` 为基准；更大的同宽高比画面可按比例换算，其他比例需要对应的布局规则。
-- **手机：** Android 和 iOS 都需要单独连接与配置。能看到画面，不代表这款应用已经能跑完整日常。iOS 已验证部分任务和同机切换应用；手机适配与长时间运行仍在测试。
-- **养成与配队：** 已有资源目标和部分估值数据。根据个人练度自动选关、配队并完成整套养成，仍在开发和验证中。
-
-本项目独立开发，不代表游戏运营方。使用前请确认对应游戏和区服允许的使用范围。
-
-## 想了解原理或自己做包？
-
-一个游戏的任务包里写着：如何认出某个页面、在哪些条件下操作、怎样确认操作成功。通用程序负责决定什么时候运行、执行步骤、记录结果。游戏改版后，通常先检查对应的任务包。
+## 运行架构
 
 ```mermaid
 flowchart LR
-    P["游戏任务包"] --> R["后台程序 Runtime"]
-    R <-->|画面与操作| D["模拟器或手机"]
-    R --> L["本机账本"]
-    R <-->|状态与控制| U["监控台 UI"]
-    L -->|记录与证据| U
-    T["制作与诊断工具 Lab"] <-->|查询与操作| R
+    P["标准包 · 规则与视觉资源"] --> R["actingd · 调度与执行"]
+    D["模拟器 / 移动设备"] -->|画面| R
+    R -->|输入| D
+    R --> L["SQLite 账本与证据索引"]
+    R <-->|状态与控制| U["acui · 监控台"]
+    L -->|离线只读| U
+    T["Lab · CLI / MCP"] <-->|查询与操作| R
 ```
 
-<details>
-<summary>安装目录、设备和识别模型</summary>
+- **Runtime** 按实例维护读数、任务历史、资源预算和设备占用状态。应用共享同一物理设备时，设备组协调前台切换和执行顺序。空闲策略可关闭应用或停止模拟器，并为下一轮任务安排唤醒。
+- **视觉执行** 按任务包声明匹配入口、目标区域和动作后的页面状态。支持模板、颜色、OCR、ONNX 推理、组合条件及数值比对。OCR 与神经网络所需的模型和 ONNX Runtime 单独部署。
+- **恢复与隔离** 按结果码和实例配置选择重试、恢复或暂停。单实例故障可局部隔离；配置、账本等共享组件故障按各自的错误等级处理。
+- **监控台** 通过 Runtime 接口管理调度、查看实时画面和资源池、设置目标。账本按应用、任务和时间检索；证据帧按内容摘要索引，保留期独立于事件记录。退出监控台不终止后台调度。
 
-- `AC\runtime\` 放后台程序；`AC\tools\` 放管理工具；`AC\actingd.config.json` 是这套安装的配置。`AC\state\` 默认保存运行状态，和游戏任务包分开。
-- 如需启动已配置的后台程序，用 `.\AC\tools\actinglab.exe up`。查看状态用 `.\AC\tools\actinglab.exe status`。在打算新增应用前，先看 `.\AC\tools\actinglab.exe help instance add`，确认游戏、区服和设备参数。监控台的「添加应用」目前还不能提交。
-- 使用文字识别或神经网络时，需另备相应的模型和 ONNX Runtime。两个程序的下载包不含这些文件。
-- 两个程序各自发布，版本号不必相同。升级前看各自的发版说明和 `BUILD-MANIFEST.json` 中声明的接口。有些升级会改变账本格式，不能直接换回旧程序。
+[运行接口](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/runtime-interface.md) · [设备组](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/device-group.md) · [视觉模型](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/vision-model-folders.md) · [监控台参考](https://github.com/HS7097/ActingCommand-UI/blob/main/REFERENCE.zh-CN.md)
 
-</details>
+## 调度语义
 
-<details>
-<summary>制作任务包、接入 AI 与离线建模</summary>
+调度器把时隙、实例事实、历史结局和资源池读数投影到同一轮决策中。触发条件成立只产生候选；暂停、设备租约、前置任务、运行预算和资源约束仍可阻止派发。
 
-- **制作任务包：** 用 Lab 记录操作与画面，定义成功条件，检查后试跑，再决定是否加入日常调度。录制、试跑与允许长期执行是三个不同的决定。见[录制说明](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/lab-recording.md)和[操作清单](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/lab-operations.json)。
-- **可选的 AI 助手：** 本地 MCP 服务可让助手查询状态、协助制包或诊断问题。按 [MCP 手册](https://github.com/HS7097/ActingCommand-Runtime/blob/main/apps/actinglab-mcp/MANUAL.md) 放好入口程序后，`.\AC\tools\actinglab.exe --json mcp config --client codex` 只打印配置，不会替你修改客户端。接入外部助手时，它能读到哪些内容、是否传给外部服务，取决于授权和客户端设置。
-- **离线建模：** [acmodel](https://github.com/HS7097/ActingCommand-UI/tree/main/model) 是 UI 仓中的独立工具，可估算资源价值和阈值。使用监控台不需要安装 Python。游戏专用模型和数据未公开。
+**实例内排序。** 同一层级中参与估值的候选按单位时间净收益 `B / E` 降序比较。`B` 是结合目标缺口、产出价值和消耗成本后的净收益，`E` 是预计执行时长。对于两个正收益候选，比较 `B₁ × E₂` 与 `B₂ × E₁`，避免浮点舍入改变顺序。常规估值路径中，收益未知或非正的候选延后，并给出对应原因。
 
-</details>
+**跨实例分配。** 各游戏有自己的估值单位，业务任务按实例轮次参与分配，不把不同游戏的原始权重直接放在一起排名。维护任务、随链任务及资源满仓时的消耗顺序有独立规则。
 
-## 文件和反馈去哪找？
+**资源池。** 带水位约束的池满足 `0 ≤ hard_line < stop_line ≤ trigger_line ≤ capacity`。例如，体力在 110 触发消耗、60 停止、30 为硬下限时，达到触发线后可按规则连续安排多轮，单轮预算仍受硬下限限制。实际计算还要扣除已派发、尚未反映到读数中的消耗。
 
-| 入口 | 适合找什么 |
+[调度契约](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/scheduling/README.md) · [事实存储](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/instance-fact-store.md) · [挂起策略](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/policy-suspension.md)
+
+## 标准包
+
+程序与游戏数据分离。每款游戏的标准包由若干任务包、资源声明和排程规则组成。一个任务包可被多条规则引用，规则也可声明特定场景的业务值。
+
+| 声明 | 职责 |
 |---|---|
-| [本仓](https://github.com/HS7097/ActingCommand) | 项目说明、许可和整体发布。`bundles/` 与 `docs/` 中的早期资料、`skills/` 中的旧版命令请按标注版本阅读。 |
-| [Runtime](https://github.com/HS7097/ActingCommand-Runtime) · [下载](https://github.com/HS7097/ActingCommand-Runtime/releases) | 后台程序、设备连接、任务调度、录制和诊断工具。 |
-| [UI](https://github.com/HS7097/ActingCommand-UI) · [下载](https://github.com/HS7097/ActingCommand-UI/releases) | Windows 监控台和离线安装向导。 |
-| 游戏资源与模型 | 独立维护，当前未公开。重装程序不会补上任务包。 |
+| [`pack-catalog.json`](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/pack-catalog.md) | 包名、分组、消耗与产出、价值来源及按规则区分的变体。启用 `catalog_business` 时参与排程合成。 |
+| [`schedule.json`](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/standard-pack-schedule.md) | 触发谓词、依赖、资源池、预算、失败处理与暂缓项。 |
+| [`goals.json`](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/standard-pack-goals.md) | 监控台可编辑的目标与变量；用户设置按应用保存。 |
+| `control.json` 与任务资源 | 入口、识别区域、动作、后置条件、读数与结局。 |
+| `bundle.json` | 标准包的构建来源与内容清单。 |
 
-**遇到问题，能说清“在哪一步看不懂”就可以反馈。** 请在[项目 Issues](https://github.com/HS7097/ActingCommand/issues) 写下所用版本、你做了什么、原本希望看到什么、实际出现了什么。截图请先遮住账号、设备编号和私人路径，不要上传整份本机配置或账本。
+**内部适配范围**　下列流程处于分项验证阶段，覆盖受区服、语言、屏幕布局及客户端版本影响。
+
+| 游戏 | 验证场景 |
+|---|---|
+| 明日方舟 | 基建收取、信用商店、资源关卡、库存读取 |
+| 碧蓝航线 | 委托、科研、资源回收、连续出击 |
+| 蔚蓝档案 | 咖啡厅、制造、关卡扫荡、商店 |
+| 少女前线 2：追放 | 补给作战、心智勘测、茶歇、活动兑换 |
+
+主验证环境为 Windows 11 与 MuMu。标准包以 `1280×720` 为坐标基准，较大的同宽高比画面可等比映射，其他比例依赖显式布局规则。Android 与 iOS 真机分别配置设备绑定、截屏和输入后端；iOS 已有多应用轮换实测，真机长周期调度仍在验证。
+
+[acmodel](https://github.com/HS7097/ActingCommand-UI/tree/main/model) 为独立的 Python 3.13 离线建模工具，支持经济规划、资源定价、阈值导出及绑定校验。游戏专用的角色、装备与场景模型独立维护。离线估值、配置绑定和在线调度是三个不同阶段，运行日常任务不依赖 Python 求解器。
+
+## Lab 与 MCP
+
+`actinglab` 和 `actinglab-mcp` 共用[操作表](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/lab-operations.json)。实际可用命令以构建内的 `actinglab help <命令>` 为准。
+
+| 用途 | 操作 |
+|---|---|
+| 实例与生命周期 | `instance add`、`up`、`status`、`down` |
+| 诊断 | `schedule` 查看本轮候选与未派发原因；`diagnose` 按时间窗汇总异常 |
+| 录制 | `record start`、`record mark`；`record archive` 保留材料，`record stop` 生成任务包 |
+| 标准包维护 | `standard-pack` 子命令：`adopt`、`check`、`compose`、`trial`、`build`；放置使用 `place` |
+
+[录制、试跑](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/lab-recording.md)与长期排程分别控制。录制期间的暂停归属、试跑范围和最终启用状态均需单独核对。
+
+MCP 采用本地 stdio。按 [MCP 手册](https://github.com/HS7097/ActingCommand-Runtime/blob/main/apps/actinglab-mcp/MANUAL.md) 部署 G2 入口后，`.\AC\tools\actinglab.exe --json mcp config --client codex` 输出注册片段，不写入客户端。`--list` 仅过滤 `tools/list` 的枚举结果，不构成调用权限边界。外部客户端如何处理所读取的画面和记录，取决于其配置。
+
+## 维护与反馈
+
+- [Runtime 参考](https://github.com/HS7097/ActingCommand-Runtime/blob/main/REFERENCE.zh-CN.md) · [Windows 部署](https://github.com/HS7097/ActingCommand-Runtime/blob/main/distribution/windows/INSTALL.md) · [结果码索引](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/outcome-codes/index/README.md)
+- [UI 参考](https://github.com/HS7097/ActingCommand-UI/blob/main/REFERENCE.zh-CN.md) · [建模工具](https://github.com/HS7097/ActingCommand-UI/blob/main/model/README.md)
+- 本仓 `bundles/`、`docs/` 内的早期制品与 `skills/` 中的历史命令以各自标注版本为准。
+- [问题报告](https://github.com/HS7097/ActingCommand/issues)：附组件版本或提交、系统与后端、复现条件、预期结果、实际结果码及脱敏后的最小证据。请勿公开完整配置、账本或账号信息。
 
 ## 许可与致谢
 
-本仓和 Runtime 使用 [AGPL-3.0-only](LICENSE)，UI 使用 [GPL-3.0-only](https://github.com/HS7097/ActingCommand-UI/blob/main/LICENSE)。明日方舟任务包使用了来自 MaaAssistantArknights 的界面模板图（AGPL-3.0-only）。游戏名称和素材归相应权利人所有。详见[许可策略](LICENSE_POLICY.md)和[第三方声明](NOTICE.md)。
+本仓和 Runtime 使用 [AGPL-3.0-only](LICENSE)，UI 使用 [GPL-3.0-only](https://github.com/HS7097/ActingCommand-UI/blob/main/LICENSE)。明日方舟任务包使用了来自 MaaAssistantArknights 的界面模板图（AGPL-3.0-only）。游戏名称和素材归相应权利人所有。详见[许可策略](LICENSE_POLICY.md)和[第三方声明](NOTICE.md)。 本项目独立开发，使用范围以相应游戏和区服的规则为准。
