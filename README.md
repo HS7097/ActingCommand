@@ -93,9 +93,9 @@ flowchart TB
 ```
 
 - **Runtime** tracks observations, task history, resource budgets and device occupancy per instance. Device groups coordinate foreground switches and execution order when applications share a physical device. Idle policies can close applications or stop emulators and schedule a wake before the next run.
-- **Visual execution** verifies entry conditions, target regions and post-action screens against pack declarations, supporting templates, colours, OCR, ONNX inference, composite predicates and numeric comparisons. Models and ONNX Runtime for OCR and neural inference are deployed separately.
+- **Visual execution** verifies entry conditions, target regions and post-action screens against pack declarations, supporting templates, colours, OCR, ONNX inference, composite predicates and numeric comparisons. Models and ONNX Runtime for OCR and neural inference are deployed separately. Linear task packages also support sandboxed external-runner steps over the `external-proxy` protocol when delegating specialized flows.
 - **Recovery and isolation** select retries, recovery flows or suspension from outcome codes and instance configuration. Instance faults can be isolated locally; errors in shared components such as configuration and the ledger retain their own severity.
-- **Console** manages scheduling through Runtime, displays live frames and resource pools, and edits goals. Ledger queries filter by application, task and time window; evidence frames are indexed by content digest and expire independently of events. Exiting the console leaves background scheduling active.
+- **Console** manages scheduling through Runtime, displays live frames and resource pools, registers emulator applications and edits goals. Ledger queries filter by application, task and time window; evidence frames are indexed by content digest and expire independently of events. Exiting the console leaves background scheduling active.
 
 > **Contracts & References**: [Runtime interface](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/runtime-interface.md) · [Device groups](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/device-group.md) · [Vision models](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/vision-model-folders.md) · [Console reference](https://github.com/HS7097/ActingCommand-UI/blob/main/REFERENCE.md)
 
@@ -150,7 +150,7 @@ The following workflows are under staged integration testing; coverage varies by
 | Blue Archive | Café, crafting, stage sweeps and shops |
 | Girls' Frontline 2: Exilium | Supply Missions, Neural Survey, tea breaks and event exchanges |
 
-The primary test environment is Windows 11 with MuMu. Packs use `1280×720` reference coordinates; larger frames of the same aspect ratio scale proportionally, while other ratios require explicit layout rules. Android and iOS handsets configure separate device bindings, capture and input backends. Multi-application rotation has been exercised on iOS; long-running handset schedules remain under validation.
+The primary test environment is Windows 11 with MuMu. Packs use `1280×720` reference coordinates; larger frames of the same aspect ratio scale proportionally, while other ratios use explicit display layout rules and anchored targets (`display_anchor`). Android and iOS handsets configure separate device bindings, capture and input backends (including the Android handset backend `acipb` and iOS bridge `acib`). Multi-application rotation has been exercised on iOS; long-running handset schedules remain under validation.
 
 ### Offline modelling
 
@@ -169,7 +169,7 @@ The primary test environment is Windows 11 with MuMu. Packs use `1280×720` refe
 
 [Recording and trials](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/lab-recording.md) are isolated from scheduled execution. Verify recording pause ownership, trial scope and resulting schedule state independently.
 
-MCP runs over local stdio. After deploying the G2 entry per the [MCP manual](https://github.com/HS7097/ActingCommand-Runtime/blob/main/apps/actinglab-mcp/MANUAL.md), `.\AC\tools\actinglab.exe --json mcp config --client codex` prints a registration snippet without modifying client configuration. `--list` filters `tools/list` enumeration only and is not an authorization boundary; handling of captured frames and records depends on the external client's configuration.
+MCP runs over local stdio. After deploying `actinglab-mcp` per the [MCP manual](https://github.com/HS7097/ActingCommand-Runtime/blob/main/apps/actinglab-mcp/MANUAL.md), `.\AC\tools\actinglab.exe --json mcp config --client codex` prints a registration snippet without modifying client configuration. `--list` filters `tools/list` enumeration only and is not an authorization boundary; handling of captured frames and records depends on the external client's configuration.
 
 ## Maintenance and reporting
 

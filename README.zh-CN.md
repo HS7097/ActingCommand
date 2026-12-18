@@ -93,9 +93,9 @@ flowchart TB
 ```
 
 - **Runtime**：按实例维护观测读数、任务历史、资源预算与设备占用状态。多应用共享同一物理设备时，由设备组协调前台切换与执行序列；空闲策略可关闭应用或停止模拟器，并在下一轮窗口前安排唤醒。
-- **视觉执行**：依据任务包声明校验入口条件、目标区域与动作后置画面，支持模板匹配、颜色判定、OCR、ONNX 推理、组合谓词与数值比对。OCR 与神经网络所需的模型文件及 ONNX Runtime 单独部署。
+- **视觉执行**：依据任务包声明校验入口条件、目标区域与动作后置画面，支持模板匹配、颜色判定、OCR、ONNX 推理、组合谓词与数值比对。OCR 与神经网络所需的模型文件及 ONNX Runtime 单独部署。对于特定流程，线性任务包亦支持通过 `external-proxy` 协议在受控进程树内调用外部执行程序。
 - **恢复与隔离**：按标准结果码与实例配置决策重试、恢复流或局部暂停。单实例异常可局部隔离；配置、账本等共享组件故障保留各自错误等级处理。
-- **监控台**：通过 Runtime 接口控制调度、检视实时画面与资源池并编辑目标。账本按应用、任务与时间窗检索；证据帧按内容摘要索引，保留周期独立于事件记录。退出监控台不终止后台调度。
+- **监控台**：通过 Runtime 接口控制调度、检视实时画面与资源池、注册模拟器应用并编辑目标。账本按应用、任务与时间窗检索；证据帧按内容摘要索引，保留周期独立于事件记录。退出监控台不终止后台调度。
 
 > **契约与参考**：[运行接口](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/runtime-interface.md) · [设备组](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/device-group.md) · [视觉模型](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/vision-model-folders.md) · [监控台参考](https://github.com/HS7097/ActingCommand-UI/blob/main/REFERENCE.zh-CN.md)
 
@@ -150,7 +150,7 @@ $$0 \le \text{hard\_line} < \text{stop\_line} \le \text{trigger\_line} \le \text
 | 蔚蓝档案 | 咖啡厅、制造、关卡扫荡、商店 |
 | 少女前线 2：追放 | 补给作战、心智勘测、茶歇、活动兑换 |
 
-主验证环境为 Windows 11 + MuMu。标准包以 `1280×720` 为坐标基准，更高分辨率的同宽高比画面等比缩放映射，非 16:9 比例依赖显式布局规则。Android 与 iOS 真机分别配置设备绑定、采帧与输入后端；iOS 已完成多应用轮换实测，真机长周期调度持续验证中。
+主验证环境为 Windows 11 + MuMu。标准包以 `1280×720` 为坐标基准，更高分辨率的同宽高比画面等比缩放映射，非 16:9 比例通过显式显示布局规则与声明锚点（`display_anchor`）映射。Android 与 iOS 真机分别配置设备绑定、采帧与输入后端（含 Android 真机后端 `acipb` 与 iOS 桥 `acib`）；iOS 已完成多应用轮换实测，真机长周期调度持续验证中。
 
 ### 离线建模
 
@@ -169,7 +169,7 @@ $$0 \le \text{hard\_line} < \text{stop\_line} \le \text{trigger\_line} \le \text
 
 [录制、试跑](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/lab-recording.md)与长期排程相互隔离；录制期间的暂停归属、试跑范围与最终启用状态均需独立核对。
 
-MCP 通道采用本地 stdio。按 [MCP 手册](https://github.com/HS7097/ActingCommand-Runtime/blob/main/apps/actinglab-mcp/MANUAL.md) 部署 G2 入口后，执行 `.\AC\tools\actinglab.exe --json mcp config --client codex` 仅输出注册片段，不改写客户端配置。`--list` 仅过滤 `tools/list` 枚举输出，不构成调用权限边界；外部客户端如何处理所读取的画面与记录取决于其自身配置。
+MCP 通道采用本地 stdio。按 [MCP 手册](https://github.com/HS7097/ActingCommand-Runtime/blob/main/apps/actinglab-mcp/MANUAL.md) 部署 `actinglab-mcp` 后，执行 `.\AC\tools\actinglab.exe --json mcp config --client codex` 仅输出注册片段，不改写客户端配置。`--list` 仅过滤 `tools/list` 枚举输出，不构成调用权限边界；外部客户端如何处理所读取的画面与记录取决于其自身配置。
 
 ## 维护与反馈
 
