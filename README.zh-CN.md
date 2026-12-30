@@ -6,7 +6,7 @@
 
 <h1>ActingCommand</h1>
 
-<p><strong>Windows x64 多实例手游自动化系统</strong><br/>声明式标准包 · 常驻 Rust 调度内核 · 视觉驱动执行 · 日常任务本地离线运行（无 LLM 依赖）</p>
+<p><strong>Windows x64 多实例手游自动化系统</strong><br/>声明式标准包 · 常驻 Rust 调度内核 · 视觉驱动执行 · 日常调度无需大语言模型</p>
 
 <p>
   <img src="https://img.shields.io/badge/platform-Windows%20x64-1f2328?style=flat-square&labelColor=0d1117" alt="Windows x64">
@@ -17,13 +17,12 @@
 </p>
 
 <p>
-  <a href="https://github.com/HS7097/ActingCommand-Runtime">Runtime</a> ·
-  <a href="https://github.com/HS7097/ActingCommand-UI">UI</a> ·
-  <a href="#制品与部署">制品与部署</a> ·
+  <a href="https://github.com/HS7097/ActingCommand-Runtime/blob/main/README.zh-CN.md">Runtime</a> ·
+  <a href="https://github.com/HS7097/ActingCommand-UI/blob/main/README.zh-CN.md">UI</a> ·
+  <a href="#组件与接口">组件与接口</a> ·
   <a href="#运行架构">运行架构</a> ·
-  <a href="#调度语义">调度语义</a> ·
   <a href="#标准包">标准包</a> ·
-  <a href="#lab-与-mcp">Lab 与 MCP</a> ·
+  <a href="#lab-与诊断">Lab 与诊断</a> ·
   <a href="https://github.com/HS7097/ActingCommand/issues">Issues</a>
 </p>
 
@@ -31,164 +30,87 @@
 
 ---
 
-> [!IMPORTANT]
-> `0.12` 系列处于预发布阶段，Runtime、UI 与标准包独立发版。当前公开制品**不含**四游标准包、游戏估值数据或完整离线安装集。伞仓旧版归档 [v0.11.4](https://github.com/HS7097/ActingCommand/releases/tag/v0.11.4) 的安装布局、账本与标准包均不可与 `0.12` 混用。
+## 组件与接口
 
-## 制品与部署
+0.12 为**预发布系列**，各组件独立发版。公开制品不含游戏标准包、游戏专用估值数据或离线安装集。
 
-| 来源 | 制品 | 运行入口与职责 |
+| 发布 | 制品 | 入口 |
 |---|---|---|
-| [Runtime Releases](https://github.com/HS7097/ActingCommand-Runtime/releases) | `actingcommand-runtime-<sha>.zip` | `actingcommand-actingd.exe` · 常驻调度、视觉执行、恢复与账本写入 |
-| 同版 Runtime Release | `actingcommand-tools-<sha>.zip` | `actinglab.exe` · CLI；`actinglab-mcp.exe` · stdio MCP；`actingwatch.exe` · 看门狗 |
-| [UI Releases](https://github.com/HS7097/ActingCommand-UI/releases) | `acui-windows-<sha>.zip` | `acui.exe` · Slint 原生监控台；`acsetup.exe` · 离线安装向导 |
+| [Runtime v0.12.202](https://github.com/HS7097/ActingCommand-Runtime/releases/tag/v0.12.202) | 同一提交的 `actingcommand-runtime-<sha>.zip` + `actingcommand-tools-<sha>.zip` | `actingcommand-actingd.exe` · Lab CLI/MCP · 账本读取器 · 看门狗 · 设备桥 |
+| [UI v0.12.94](https://github.com/HS7097/ActingCommand-UI/releases/tag/v0.12.94) | `acui-windows-<sha>.zip` | `acui.exe` · `acsetup.exe` 另需本地 `install-set.json` 及其全部文件，不联网下载 |
+| [Umbrella v0.11.4](https://github.com/HS7097/ActingCommand/releases/tag/v0.11.4) | `acsetup-full-v0.11.4.exe` · 三款游戏资源包 | 历史套件。安装布局、账本与标准包均不可与 0.12 混用。 |
 
-### 单根部署（PowerShell）
+**[接口契约](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/component-interfaces.md)。** UI v0.12.94 构建基线为 Runtime v0.12.198。单根部署下，[v0.12.202](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/distribution/windows/component-interfaces.json) 与 [v0.12.94](https://github.com/HS7097/ActingCommand-UI/blob/v0.12.94/component-interfaces.json) 的交集为 `actingd-config` 5–77、`runtime-client` 18–45。UI 可读 `ledger` 21、`runtime-outcomes` 1。Runtime 接受 `package` 3–59，拒绝 A/B 根及槽位。部分账本升级不可逆。
 
-目录约定：`.\release\` 存放同版 Runtime / Tools 原始 ZIP 与 `SHA256SUMS`；`.\tools\` 与 `.\ui\` 分别为经哈希校验的 Tools、UI 展开目录；`.\AC\` 为新建或空目标根。
+[UI 主线未发布改动](https://github.com/HS7097/ActingCommand-UI/compare/v0.12.94...a976b05958536902bb723eff3475c57cacb2d33a)：移除 A/B 选择、登记应用时挂接执行器、向导按应用指定 MAA 目录。v0.12.94 已支持为现有应用管理执行器。
+
+### 部署
+
+按各版 `SHA256SUMS` 与 `BUILD-MANIFEST.json` 校验。`.\release\` 只放 Runtime、Tools 原始 ZIP 及校验清单；`.\tools\` 和 `.\ui\` 分别为对应的解压目录。缺少 `release-facts.json` 时，`new` 会以 `release_unconfirmed` 提示发布来源未核实。
 
 ```powershell
+# 仅新根或空根。无标准包、无绑定，不启动守护进程。
 .\tools\actinglab.exe new "$PWD\AC" --build "$PWD\release"
 .\AC\tools\actinglab.exe status --sections install
-.\ui\acui.exe --root "$PWD\AC" --lang zh
 ```
 
-- `new` 仅初始化配置与状态目录，不启动 `actingd` 或绑定实例；已有安装省略该步。
-- `--root` 指向包含 `actingd.config.json` 的安装根。
-- `acsetup` 消费预组装的离线安装集，不从 GitHub Releases 拉取依赖。
+[Lab 安装命令](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/install-cli.md)：`place` · [`vision check`](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/vision-model-folders.md)（另备模型与 ONNX Runtime）· `instance add`（初始暂停 `instance.added`，`up` 后按实例执行 `resume <alias>`）· `check-config`。退出 `acui` 不会停止 `actingd`，正式停机用 `down`。
 
-> [!WARNING]
-> 组件兼容性以各制品 `BUILD-MANIFEST.json` 声明的接口修订为准，核心关注 `ledger`、`runtime-client`、`actingd-config` 与 `package`，不以版本号字面一致作为依据。部分账本升级为**单向不可逆**；部署前请核对目标版本随附的 `INSTALL.md` 与 [Release Notes](https://github.com/HS7097/ActingCommand-Runtime/blob/main/distribution/windows/RELEASE-NOTES.md)。
+```powershell
+# 已配置的现有根。Runtime 在运行时跳过 up。
+.\AC\tools\actinglab.exe up
+.\ui\acui.exe --root "$PWD\AC" --lang zh
+```
 
 ## 运行架构
 
 ```mermaid
 flowchart TB
-    subgraph Declarative["声明与离线建模层"]
-        P["标准包 · catalog / schedule / goals / control"]
-        M["acmodel (Python 3.13) · 离线估值与阈值导出"]
-        M -.->|配置绑定| P
-    end
-
-    subgraph Core["常驻内核与持久化层"]
-        R["actingd (Rust) · 调度 / 视觉执行 / 恢复与隔离"]
-        L[("SQLite 账本 · 事件流与证据帧摘要索引")]
-        R --> L
-    end
-
-    subgraph Execution["设备执行面"]
-        D["Windows 模拟器 / Android & iOS 真机"]
-    end
-
-    subgraph Control["观测与运维控制面"]
-        U["acui (Slint) · 实时画面 / 资源池 / 目标"]
-        T["Lab · actinglab (CLI) & actinglab-mcp (stdio)"]
-    end
-
-    P --> R
-    D -->|帧采集| R
-    R -->|输入注入| D
-    R <-->|状态与调度控制| U
-    L -->|在线 / 离线只读| U
-    T <-->|诊断 / 录制 / 运维| R
+    M["acmodel · Python 3.13"] -.->|离线绑定| P["标准包"]
+    P --> R["actingd · Rust 调度与执行内核"]
+    U["acui · Slint"] <-->|控制与在线查询| R
+    T["Lab · CLI / stdio MCP"] <-->|运维与诊断| R
+    R <-->|取帧与输入| D["MuMu / Android / iOS"]
+    R --> L[("SQLite 账本 · 事件与证据索引")]
+    L -->|离线只读| U
 ```
 
-- **Runtime**：按实例维护观测读数、任务历史、资源预算与设备占用状态。多应用共享同一物理设备时，由设备组协调前台切换与执行序列；空闲策略可关闭应用或停止模拟器，并在下一轮窗口前安排唤醒。
-- **视觉执行**：依据任务包声明校验入口条件、目标区域与动作后置画面，支持模板匹配、颜色判定、OCR、ONNX 推理、组合谓词与数值比对。OCR 与神经网络所需的模型文件及 ONNX Runtime 单独部署。对于特定流程，线性任务包亦支持通过 `external-proxy` 协议在受控进程树内调用外部执行程序。
-- **恢复与隔离**：按标准结果码与实例配置决策重试、恢复流或局部暂停。单实例异常可局部隔离；配置、账本等共享组件故障保留各自错误等级处理。
-- **监控台**：通过 Runtime 接口控制调度、检视实时画面与资源池、注册模拟器应用并编辑目标。账本按应用、任务与时间窗检索；证据帧按内容摘要索引，保留周期独立于事件记录。退出监控台不终止后台调度。
-
-> **契约与参考**：[运行接口](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/runtime-interface.md) · [设备组](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/device-group.md) · [视觉模型](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/vision-model-folders.md) · [监控台参考](https://github.com/HS7097/ActingCommand-UI/blob/main/REFERENCE.zh-CN.md)
-
-## 调度语义
-
-调度器每轮将时钟时隙、实例事实、历史结局与资源池读数投影到统一决策面。触发谓词成立仅生成候选；暂停状态、设备租约、前置依赖、运行预算与资源水位仍可阻止派发。
-
-### 实例内排序
-
-同一优先级层级中参与估值的候选按单位时间净收益 $B / E$ 降序排列，其中 $B$ 为综合目标缺口、产出价值与消耗成本后的净收益，$E$ 为预计执行时长。对两个正收益候选采用交叉乘法比较，避免浮点舍入引入排序漂移：
-
-$$B_1 \times E_2 \;\text{ vs }\; B_2 \times E_1$$
-
-常规估值路径下，收益未知或非正的候选会被延后并记录对应原因。
-
-### 跨实例分配
-
-各游戏采用独立的估值量纲，业务任务按实例轮次参与分配，不将不同游戏的原始权重直接混排。维护任务、随链任务及资源满仓时的消耗顺序由独立规则约束。
-
-### 资源池水位约束
-
-带水位线的资源池满足严格偏序约束：
-
-$$0 \le \text{hard\_line} < \text{stop\_line} \le \text{trigger\_line} \le \text{capacity}$$
-
-例如，体力池配置为触发线 `110`、停止线 `60`、硬下限 `30` 时，读数触及 `110` 后可按规则连续安排多轮消耗，单轮预算仍受硬下限约束。实际评估会同步扣减已派发但尚未反映到画面读数中的在途消耗。
-
-> **契约与参考**：[调度契约](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/scheduling/README.md) · [事实存储](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/instance-fact-store.md) · [挂起策略](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/policy-suspension.md)
+- **[调度](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/scheduling/README.md)**：时钟、事实、结果 → 依赖、预算与租约 → 派发。同一应用同层常规估值任务按净收益 / 预计耗时排序，跨应用按轮次分配。资源池计入在途消耗与资源账变动。声明水位的 V2 池满足 `0 ≤ hard_line < stop_line ≤ trigger_line ≤ capacity`，`trigger_line` 默认为 `capacity`。
+- **监控台**：调度控制、按应用设定目标、资源池余额、免打扰时段、空闲与待机策略、实时画面及账本只读查询。
+- **执行**：模板、颜色、OCR、ONNX → 导航、动作与后置判定 → 失败恢复或挂起。[外部步骤](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/external-proxy.md)支持临时借出设备或代理访问。
+- **[设备](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/device-binding.md)**：Windows 11 + MuMu（主验证环境，Nemu 触控须配 Nemu 取帧）、安卓 USB（ADB、scrcpy、可选 InputBridge 后端 `acipb`）、iOS（Lab 负责绑定，Runtime 经 `acib` 操作设备）。已发布向导的手机端仅支持安卓连接与画面查看。Runtime 以每台设备一份租约串行调度共用设备的前台应用。真机长周期调度仍在验证中。
+- **[屏幕](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/display-adapter.md)**：识别与输入共用坐标映射，常见基准 `1280×720`，缩放比 ≥ 1。宽屏、安全区需布局规则与目标锚点。
 
 ## 标准包
 
-程序与游戏数据严格解耦。每款游戏的标准包由任务包、资源声明与排程规则构成；同一任务包可被多条规则复用，规则亦可按上下文声明差异化业务值。
+- **[组成](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/package-reference.md)**：`bundle.json` 索引内容，`interfaces.json` 声明接口修订。`applications.json`、`maintenance.json` 声明区服和维护角色；`control.json` 与资源定义任务。启用 `catalog_business` 时 `pack-catalog.json` 提供各规则的业务值。[`schedule.json`](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/standard-pack-schedule.md) 声明排程，`goals.json` 定义按应用隔离的目标。
+- `place <bundle.zip> --plan` 预览变更。实际变更须提供 `--authorization <reference>`，并为 `enters` 每项各写一次 `--enables <package_id>`。[试跑](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/standard-pack-trial.md)不启用调度。
+- [`acmodel`](https://github.com/HS7097/ActingCommand-UI/blob/main/model/README.md)（UI 源码仓）：离线经济优化、定价、阈值与绑定检查。在线调度不依赖 Python。
+- 内部验证场景随区服和版本而异：明日方舟（基建、信用商店）、碧蓝航线（委托、出击）、蔚蓝档案（咖啡厅、扫荡）、少女前线 2：追放（补给作战、心智勘测）。
 
-### 声明契约
+## Lab 与诊断
 
-| 声明文件 | 职责边界 |
+| [操作表](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/lab-operations.json) | `actinglab help <命令词>` |
 |---|---|
-| [`pack-catalog.json`](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/pack-catalog.md) | 包名、分组、消耗与产出、价值来源及按规则区分的变体；启用 `catalog_business` 时参与排程合成 |
-| [`schedule.json`](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/standard-pack-schedule.md) | 触发谓词、前置依赖、资源池、预算、失败处理与暂缓项 |
-| [`goals.json`](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/standard-pack-goals.md) | 监控台可编辑的目标与变量，用户配置按应用隔离持久化 |
-| `control.json` 与任务资源 | 入口判定、识别区域、动作序列、后置条件、读数与结局码 |
-| `bundle.json` | 标准包构建来源与内容清单 |
-
-### 内部适配范围与运行环境
-
-下列流程处于内部集成验证阶段，实际覆盖受区服、语言、屏幕布局与客户端版本影响：
-
-| 游戏 | 验证场景 |
-|---|---|
-| 明日方舟 | 基建收取、信用商店、资源关卡、库存读取 |
-| 碧蓝航线 | 委托、科研、资源回收、连续出击 |
-| 蔚蓝档案 | 咖啡厅、制造、关卡扫荡、商店 |
-| 少女前线 2：追放 | 补给作战、心智勘测、茶歇、活动兑换 |
-
-主验证环境为 Windows 11 + MuMu。标准包以 `1280×720` 为坐标基准，更高分辨率的同宽高比画面等比缩放映射，非 16:9 比例通过显式显示布局规则与声明锚点（`display_anchor`）映射。Android 与 iOS 真机分别配置设备绑定、采帧与输入后端（含 Android 真机后端 `acipb` 与 iOS 桥 `acib`）；iOS 已完成多应用轮换实测，真机长周期调度持续验证中。
-
-### 离线建模
-
-[acmodel](https://github.com/HS7097/ActingCommand-UI/tree/main/model) 为独立的 Python 3.13 离线建模工具，负责经济规划、资源定价、阈值导出与绑定校验；游戏专用的角色、装备与场景模型独立维护。离线估值、配置绑定与在线调度为三个分离阶段，日常调度执行不依赖 Python 求解器。
-
-## Lab 与 MCP
-
-`actinglab` 与 `actinglab-mcp` 共用同一套[操作表](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/lab-operations.json)，当前构建可用命令面以 `actinglab help <命令>` 为准。
-
-| 范围 | 核心操作 |
-|---|---|
-| 实例与生命周期 | `instance add`、`up`、`status`、`down` |
-| 调度与故障诊断 | `schedule` 检视本轮候选与未派发原因；`diagnose` 按时间窗汇总异常 |
-| 录制管线 | `record start`、`record mark`；`record archive` 保留素材，`record stop` 生成任务包 |
-| 标准包维护 | `standard-pack` 子命令：`adopt`、`check`、`compose`、`trial`、`build`；部署放置使用 `place` |
-
-[录制、试跑](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/lab-recording.md)与长期排程相互隔离；录制期间的暂停归属、试跑范围与最终启用状态均需独立核对。
-
-MCP 通道采用本地 stdio。按 [MCP 手册](https://github.com/HS7097/ActingCommand-Runtime/blob/main/apps/actinglab-mcp/MANUAL.md) 部署 `actinglab-mcp` 后，执行 `.\AC\tools\actinglab.exe --json mcp config --client codex` 仅输出注册片段，不改写客户端配置。`--list` 仅过滤 `tools/list` 枚举输出，不构成调用权限边界；外部客户端如何处理所读取的画面与记录取决于其自身配置。
-
-## 维护与反馈
-
-- **文档索引**：[Runtime 参考](https://github.com/HS7097/ActingCommand-Runtime/blob/main/REFERENCE.zh-CN.md) · [Windows 部署](https://github.com/HS7097/ActingCommand-Runtime/blob/main/distribution/windows/INSTALL.md) · [结果码索引](https://github.com/HS7097/ActingCommand-Runtime/blob/main/contracts/outcome-codes/index/README.md) · [UI 参考](https://github.com/HS7097/ActingCommand-UI/blob/main/REFERENCE.zh-CN.md) · [建模工具](https://github.com/HS7097/ActingCommand-UI/blob/main/model/README.md)
-- **历史路径说明**：本仓 `bundles/`、`docs/` 内的早期制品及 `skills/` 中的历史命令仅适用其各自标注版本。
-- **问题报告**：请提交至 [Issues](https://github.com/HS7097/ActingCommand/issues)，附组件版本或提交哈希、系统与后端、复现条件、预期结果、实际结果码及脱敏后的最小证据；切勿公开完整配置、账本或账号数据。
-
-## 项目编制
-
-| 角色 | 成员 / 模型 |
-|---|---|
-| 首席执行官 兼 董事长 | HS7097 |
-| 首席技术官 兼 首席架构师 | Claude Opus 5.5 · GPT‑6 Astra · Claude Fable 5.2 · Claude Fable 5.1 · Claude Fable 5 · GPT‑5.5 |
-| 董事会秘书 兼 首席审计官 | Claude Opus 5.5 · GPT‑6.3 Astra · Claude Fable 5.2 · Claude Fable 5.1 · Claude Fable 5 · Claude Opus 4.8 · Gemini‑4 Neon |
-| 首席技术工程师 | GPT‑6 Astra · Claude Opus 5.5 · GPT‑5.6 Sol · GPT‑5.5 |
-| 运维总监 | Gemini‑4 Neon · Gemini‑4 Carbon · GPT‑6 Astra |
-| 运维主管 | GPT‑6 Sol Daybreak · GPT‑5.6 Sol Daybreak · DeepSeek V4.1 Flash 1017 |
-| 业务运营组长 | Gemini‑4 Carbon · Gemini‑4 Argon · Gemini‑4 Neon · Gemini‑4 Hydrogen |
+| [录制](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/lab-recording.md)与制包 | `record start` → `record mark` → `record stop` 或 `record archive` · `standard-pack` 子命令：`adopt`、`check`、`compose`、`ready`、`build` |
+| [stdio MCP](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/apps/actinglab-mcp/MANUAL.md) | 已装 MCP 时，将 `tools\actingcommand-mcp-entry-g2.exe` 一次性复制到 `mcp-entry\g2\`。`actinglab --json mcp config --client codex` 仅输出注册片段。`--list` 仅筛选 `tools/list` 枚举结果。 |
+| [运行证据](https://github.com/HS7097/ActingCommand-Runtime/blob/v0.12.202/contracts/problem-report.md) | `status` · `schedule` · `diagnose --since 24h` · `run evidence <id>` · `report export`。反馈仅附版本、后端、结果码与脱敏证据。 |
+| 账本副本 | `.\ui\acui.exe --state-root "$PWD\state-copy" --source offline`。实时画面走共享内存；证据帧与事件独立保留。 |
 
 ## 许可与致谢
 
 本仓与 Runtime 使用 [AGPL-3.0-only](LICENSE)，UI 使用 [GPL-3.0-only](https://github.com/HS7097/ActingCommand-UI/blob/main/LICENSE)。明日方舟任务包使用了来自 MaaAssistantArknights 的界面模板图（AGPL-3.0-only）。游戏名称与素材归各自权利人所有。详见[许可策略](LICENSE_POLICY.md)与[第三方声明](NOTICE.md)。本项目独立开发，使用范围以相应游戏和区服的规则为准。
+
+## 项目编制
+
+各岗位内按模型发布日期从新到旧排列。
+
+| 角色 | 成员 / 模型 |
+|---|---|
+| 首席执行官 兼 董事长 | HS7097 |
+| 首席技术官 兼 首席架构师 | GPT‑6.3 Astra · Claude Fable 5.2 · Claude Opus 5.5 · GPT‑6 Astra · Claude Fable 5.1 · Claude Fable 5 · GPT‑5.5 |
+| 董事会秘书 兼 首席审计官 | GPT‑6.3 Astra · Gemini‑4 Neon · Claude Fable 5.2 · Claude Opus 5.5 · Claude Fable 5.1 · Claude Fable 5 · Claude Opus 4.8 |
+| 首席技术工程师 | Claude Opus 5.6 · GPT‑6.3 Astra · Claude Opus 5.5 · GPT‑6 Astra · GPT‑5.6 Sol · GPT‑5.5 |
+| 运维总监 | Gemini‑4 Neon · Gemini‑4 Carbon · GPT‑6 Astra |
+| 运维主管 | DeepSeek V4.1 Flash 1017 · GPT‑6 Sol Daybreak · GPT‑5.6 Sol Daybreak |
+| 业务运营组长 | Gemini‑4 Neon · Gemini‑4 Hydrogen · Gemini‑4 Carbon · Gemini‑4 Argon |
